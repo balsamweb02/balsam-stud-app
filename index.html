@@ -603,8 +603,12 @@ const balance = s => Math.max(0, Number(s.enr.net_fee || 0) - paidSum(s));
 const slotText = s => t12(s.enr.slot_start_time) + ' – ' + t12(s.enr.slot_end_time);
 /* Attendance % = classes attended / ALL scheduled classes in the course duration (start date -> start + duration, minus holidays).
    So it starts low and rises as the admin marks attendance. `run` is the old "attended / marked so far" rate, used only for warnings. */
+const DAYS_PER_MONTH = 20; /* attendance rule: every course month = 20 class days (3 months = 60 days) */
 const _attTot = {};
-function courseClassDays(s) {
+/* Total attendance days of a course = duration (months) x 20 */
+function courseClassDays(s) { const e = s.enr || {}; return Math.max(0, Math.round(Number(e.duration_months || 0))) * DAYS_PER_MONTH; }
+/* Calendar-based count of scheduled class days (used only for course progress) */
+function calClassDays(s) {
   const e = s.enr || {}; if (!e.course_start_date || !e.duration_months) return 0;
   const hol = Object.keys(D().holidays || {}).length, key = [s.registration_number, e.course_start_date, e.duration_months, e.slot_days, hol].join('|');
   if (_attTot[key] != null) return _attTot[key];
@@ -614,8 +618,9 @@ function courseClassDays(s) {
 }
 function attStats(s) {
   let P = 0, A = 0, L = 0; for (const k in s.attendance) { const v = s.attendance[k]; if (v === 'Present') P++; else if (v === 'Absent') A++; else if (v === 'Leave') L++; }
-  const t = P + A + L, total = Math.max(courseClassDays(s), t);
-  return { P, A, L, t, total, pct: t && total ? Math.min(100, Math.round(P / total * 100)) : 0, run: t ? Math.round(P / t * 100) : 0 };
+  const t = P + A + L, total = Math.max(courseClassDays(s), t), mo = Number((s.enr || {}).duration_months || 0);
+  /* pct = days present / (months x 20). run = days present / days marked so far (used for the 75% warnings). */
+  return { P, A, L, t, total, left: Math.max(0, total - t), perMonth: DAYS_PER_MONTH, months: mo, pct: total ? Math.min(100, Math.round(P / total * 100)) : 0, run: t ? Math.round(P / t * 100) : 0 };
 }
 const DN = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 function schedDays(s) {
@@ -635,7 +640,7 @@ const matsOf = s => D().materials.filter(m => m.assigned_to.includes('ALL') || m
 const taskOverdue = t => t.status === 'Pending' && t.due_date < today();
 function reqs(s) {
   const a = attStats(s), tk = tasksOf(s), ts = testsOf(s).filter(t => t.status !== 'Cancelled'), pj = s.project;
-  const out = [['Attendance ≥ 75%', !a.t || a.run >= 75, a.t ? a.pct + '% attended' : 'No classes yet'],
+  const out = [['Attendance ≥ 75%', !a.t || a.run >= 75, a.t ? a.P + ' of ' + a.total + ' days present (' + a.pct + '%)' : 'No classes yet'],
   ['Assignments submitted', tk.every(t => t.status === 'Completed' || t.status === 'Submitted'), tk.length ? tk.filter(t => t.status === 'Completed' || t.status === 'Submitted').length + ' of ' + tk.length : 'None assigned'],
   ['Assessments completed', ts.every(t => t.status === 'Completed'), ts.length ? ts.filter(t => t.status === 'Completed').length + ' of ' + ts.length : 'None scheduled']];
   if (pj) out.push(['Final project evaluated', pj.status === 'Evaluated', pj.status === 'Evaluated' ? 'Score ' + pj.evaluation_score : pj.status]);
@@ -4870,6 +4875,7 @@ html[data-mode=dark] body{background:#05080F}
 </script>
 
 
+<style id="att-days-css">.ah-dy{font-size:12px;font-weight:700;opacity:.85;margin:2px 0 6px}.at2-top .ah-dy{color:#66728F;opacity:1;margin-top:4px}</style>
 </body>
 </html>
 <script>
@@ -7316,7 +7322,7 @@ label:has(#f-tg){display:none!important}
   const STEPS_P = ['Assigned', 'Submitted', 'Review', 'Evaluated'], STEPS_C = ['Pending', 'Started', 'Ready', 'Issued'];
   function reqs4(s) {
     const a = attStats(s), tk = tasksOf(s), pj = s.project, c = s.completion || {}, out = [];
-    out.push(['Attendance ≥ 75%', !a.t || a.run >= 75, a.t ? a.pct + '% attended' : 'No classes yet']);
+    out.push(['Attendance ≥ 75%', !a.t || a.run >= 75, a.t ? a.P + ' of ' + a.total + ' days present (' + a.pct + '%)' : 'No classes yet']);
     const tdone = tk.filter(t => t.status === 'Completed' || t.status === 'Submitted').length;
     out.push(['Assignments submitted', tdone === tk.length, tk.length ? tdone + ' of ' + tk.length : 'None assigned']);
     if (pj) out.push(['Final project evaluated', pj.status === 'Evaluated', pj.status === 'Evaluated' ? 'Score ' + pj.evaluation_score : pj.status]);
@@ -7440,7 +7446,7 @@ label:has(#f-tg){display:none!important}
   const STEPS_P = ['Assigned', 'Submitted', 'Review', 'Evaluated'], STEPS_C = ['Pending', 'Started', 'Ready', 'Issued'];
   function reqs4(s) {
     const a = attStats(s), tk = tasksOf(s), pj = s.project, c = s.completion || {}, out = [];
-    out.push(['Attendance ≥ 75%', !a.t || a.run >= 75, a.t ? a.pct + '% attended' : 'No classes yet']);
+    out.push(['Attendance ≥ 75%', !a.t || a.run >= 75, a.t ? a.P + ' of ' + a.total + ' days present (' + a.pct + '%)' : 'No classes yet']);
     const tdone = tk.filter(t => t.status === 'Completed' || t.status === 'Submitted').length;
     out.push(['Assignments submitted', tdone === tk.length, tk.length ? tdone + ' of ' + tk.length : 'None assigned']);
     if (pj) out.push(['Final project evaluated', pj.status === 'Evaluated', pj.status === 'Evaluated' ? 'Score ' + pj.evaluation_score : pj.status]);
@@ -9609,7 +9615,7 @@ label:has(#f-tg){display:none!important}
 (function () {
   /* ---------- more demo courses + students, spread over every fee-reminder stage ---------- */
   const C = {
-    DGM: ['Digital Marketing', 40000, 16], DAN: ['Data Analytics', 45000, 20], TLY: ['Tally & GST', 18000, 8], WBD: ['Web Design', 25000, 12],
+    DGM: ['Digital Marketing', 40000, 16], DAN: ['Data Analysis', 45000, 17], TLY: ['Tally & GST', 18000, 8], WBD: ['Web Design', 25000, 12],
     JAV: ['Java Programming', 32000, 14], ANI: ['3D Animation', 48000, 24], XLS: ['Advanced Excel', 15000, 6], PYT: ['Python Programming', 28000, 12],
     FSD: ['Full Stack Development', 60000, 26], GRD: ['Graphic Design', 30000, 16], VED: ['Video Editing', 35000, 14], SAP: ['SAP', 55000, 20]
   };
@@ -9625,19 +9631,19 @@ label:has(#f-tg){display:none!important}
   const OFF = [10, 7, 5, 3, 2, 'paid', -3, 14, 9, 'paid', 6, 4, -9, 'paid', 1, 22, 8, 'paid', 12, -1];
   const hash = str => [...str].reduce((a, c) => a + c.charCodeAt(0), 0);
 
-  function addBatch3() {
-    const d = D(); if (d.batch3) return false;
+  function addBatchGen(R, OFF, flag, mob) {
+    const d = D(); if (d[flag]) return false;
     const T = today(), seq = d.seq; d.courses = d.courses || []; d.faculty = d.faculty || [];
     Object.values(C).forEach(([n, fee, w]) => { if (!d.courses.some(x => x.course_name === n)) d.courses.push({ course_id: ++seq.course, course_name: n, course_code: n.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(), duration_weeks: w, is_active: true }); });
     ['Kavya', 'Manoj', 'Anand'].forEach(f => { if (!d.faculty.includes(f)) d.faculty.push(f); });
     const modes = ['UPI', 'Cash', 'Card', 'Net Banking'], used = new Set(d.students.map(x => x.username));
     R.forEach((r, i) => {
       const [n, fee, w] = C[r[1]], first = r[0].split(' ')[0].toLowerCase(), o = OFF[i], paidAll = o === 'paid', crs = d.courses.find(x => x.course_name === n);
-      const due2 = paidAll ? addDays(T, -12 - i) : addDays(T, o), adm = addDays(due2, -30), hh = +r[4].slice(0, 2), to = pad(hh + 1) + ':00';
+      const due2 = paidAll ? addDays(T, -12 - (i % 20)) : addDays(T, o), adm = addDays(due2, -30), hh = +r[4].slice(0, 2), to = pad(hh + 1) + ':00';
       const bal = fee - 2000, a1 = Math.round(bal / 2 / 500) * 500, a2 = bal - a1, user = used.has(first) ? first + (i + 1) : first; used.add(user);
-      const idn = d.students.length + 1;
-      const st = mkStudent({ id: ++seq.student, reg: 'REG' + String(idn).padStart(3, '0'), adm: 'ADM' + (100 + idn + 1), name: r[0], mobile: '+91 97' + String(30000000 + i * 1234567).slice(0, 8), email: first + '@example.com', address: r[5], gender: i % 3 === 1 ? 'Female' : (i % 2 ? 'Female' : 'Male'), course_id: crs.course_id, course: n, faculty: r[2], days: r[3], from: r[4], to, fee, start: adm, months: Math.ceil(w / 4.3), user, pass: first + '123',
-        progress: [20, 35, 50, 15, 60, 45, 30, 70, 25, 55, 40, 65, 10, 52, 33, 48, 62, 38, 28, 58][i], topics: 'Module 1–' + (2 + (i % 4)) + ' completed', due: due2, cert: 'Pending', placement: true, elig: i % 3 === 0 ? 'Eligible' : 'Not Eligible' });
+      let idn = d.students.length + 1; while (d.students.some(x => x.registration_number === 'REG' + String(idn).padStart(3, '0'))) idn++;
+      const st = mkStudent({ id: ++seq.student, reg: 'REG' + String(idn).padStart(3, '0'), adm: 'ADM' + (100 + idn + 1), name: r[0], mobile: '+91 97' + String(30000000 + (i + mob) * 1234567).slice(0, 8), email: user + '@example.com', address: r[5], gender: i % 3 === 1 ? 'Female' : (i % 2 ? 'Female' : 'Male'), course_id: crs.course_id, course: n, faculty: r[2], days: r[3], from: r[4], to, fee, start: adm, months: Math.ceil(w / 4.3), user, pass: first + '123',
+        progress: [20, 35, 50, 15, 60, 45, 30, 70, 25, 55, 40, 65, 10, 52, 33, 48, 62, 38, 28, 58][i % 20], topics: 'Module 1–' + (2 + (i % 4)) + ' completed', due: due2, cert: 'Pending', placement: true, elig: i % 3 === 0 ? 'Eligible' : 'Not Eligible' });
       st.registration_number = 'REG' + String(idn).padStart(3, '0'); st.admission_date = adm;
       const mk = (a, dt, m, rem) => ({ receipt_number: 'PAY-' + ('00000' + (++seq.pay)).slice(-5), payment_date: dt, amount_paid: a, payment_mode: m, reference: '', remarks: rem });
       st.payments = [mk(2000, adm, modes[i % 4], 'Registration'), mk(a1, adm, modes[(i + 1) % 4], 'Installment 1 (admission)')];
@@ -9651,8 +9657,18 @@ label:has(#f-tg){display:none!important}
       d.students.push(st);
       d.notifications.unshift({ notification_id: nid('notification'), to: st.registration_number, notification_type: 'Admission Confirmation', title: 'Welcome to Balsam Creative Technology', message: 'Your admission is confirmed.\nCourse: ' + n, created_at: Date.now() - 864e5 * (30 + i), readBy: [st.registration_number] });
     });
-    d.batch3 = true; save(); return true;
+    d[flag] = true; save(); return true;
   }
+  const addBatch3 = () => addBatchGen(R, OFF, 'batch3', 0);
+  /* 30 more students: every course, every fee-reminder stage, paid + overdue + upcoming */
+  const R4 = [['Arvind Subramanian', 'DGM', 'Kavya', 'Mon-Fri', '09:00', 'Chennai'], ['Divyabharathi M', 'DAN', 'Manoj', 'Mon-Fri', '10:00', 'Puducherry'], ['Kishore Kannan', 'FSD', 'Arun', 'Mon-Fri', '11:00', 'Madurai'], ['Shalini Devi', 'WBD', 'Kavya', 'Mon-Sat', '12:00', 'Cuddalore'], ['Prakash Raj', 'JAV', 'Manoj', 'Mon-Fri', '14:00', 'Trichy'],
+    ['Nandhini S', 'GRD', 'Ravi', 'Mon-Fri', '15:00', 'Salem'], ['Gokul Krishnan', 'PYT', 'Ravi', 'Mon-Sat', '16:00', 'Chennai'], ['Ramya Venkat', 'SAP', 'Sundar', 'Mon-Fri', '09:00', 'Villupuram'], ['Sathish Kumar', 'TLY', 'Anand', 'Mon-Fri', '10:00', 'Tindivanam'], ['Yamini R', 'XLS', 'Kavya', 'Mon-Fri', '11:00', 'Puducherry'],
+    ['Aravind Selvam', 'VED', 'Divya M', 'Mon-Sat', '12:00', 'Chennai'], ['Pavithra K', 'DGM', 'Kavya', 'Mon-Fri', '13:00', 'Madurai'], ['Logesh Waran', 'ANI', 'Anand', 'Mon-Fri', '14:00', 'Salem'], ['Monisha T', 'WBD', 'Kavya', 'Mon-Fri', '15:00', 'Cuddalore'], ['Ashwin Raghav', 'FSD', 'Arun', 'Mon-Sat', '16:00', 'Chennai'],
+    ['Kavitha N', 'PYT', 'Ravi', 'Mon-Fri', '09:00', 'Trichy'], ['Surya Prakash', 'DAN', 'Manoj', 'Mon-Fri', '10:00', 'Puducherry'], ['Bhuvaneswari G', 'GRD', 'Ravi', 'Mon-Sat', '11:00', 'Villupuram'], ['Hemanth Kumar', 'JAV', 'Manoj', 'Mon-Fri', '12:00', 'Chennai'], ['Thamarai Selvi', 'TLY', 'Anand', 'Mon-Sat', '13:00', 'Madurai'],
+    ['Gowtham R', 'SAP', 'Sundar', 'Mon-Fri', '14:00', 'Tindivanam'], ['Sowmya Lakshmi', 'XLS', 'Kavya', 'Mon-Fri', '15:00', 'Salem'], ['Praveen Kumar', 'DAN', 'Manoj', 'Mon-Fri', '16:00', 'Chennai'], ['Nivetha S', 'WBD', 'Kavya', 'Mon-Sat', '09:00', 'Cuddalore'], ['Dhanush M', 'JAV', 'Manoj', 'Mon-Fri', '10:00', 'Trichy'],
+    ['Jayashree P', 'VED', 'Divya M', 'Mon-Fri', '11:00', 'Puducherry'], ['Karan Mehta', 'DGM', 'Kavya', 'Mon-Fri', '12:00', 'Chennai'], ['Ishwarya V', 'ANI', 'Anand', 'Mon-Sat', '13:00', 'Madurai'], ['Vasanth Raj', 'PYT', 'Ravi', 'Mon-Fri', '14:00', 'Salem'], ['Meenakshi Sundaram', 'FSD', 'Arun', 'Mon-Fri', '15:00', 'Villupuram']];
+  const OFF4 = [8, 5, 'paid', -2, 11, 3, 6, 'paid', 2, 15, -5, 9, 'paid', 4, 7, 1, 'paid', -7, 12, 10, 'paid', 3, 18, 5, 'paid', -1, 8, 6, 2, 13];
+  const addBatch4 = () => addBatchGen(R4, OFF4, 'batch4', 40);
 
   /* ---------- follow-up history: every reminder type, every outcome, plus follow-ups that ended with the student paying ---------- */
   const TITLE = { 10: 'First fee reminder', 7: 'Fee reminder call', 5: 'Share WhatsApp fee reminder', 3: 'Fee follow-up', 2: 'Personal reminder' };
@@ -9662,6 +9678,20 @@ label:has(#f-tg){display:none!important}
     [['call', 'msg'], 'Switched off / not reachable', 'Phone switched off; sent a message.'], [['wa'], 'Will pay today', 'Student will pay at the institute today.'],
     [['call', 'meet'], 'Promised to pay by date', 'Called to the admin room for a live meet; agreed a date.'], [['msg', 'wa'], 'No response', 'Message and WhatsApp sent, no reply yet.']
   ];
+  /* one course = one entry: merge duplicate names (e.g. "Data Analytics" -> "Data Analysis") and give every course its own code; repairs older saved data too */
+  function mergeCourses() {
+    const d = D(); let ch = false; const ALIAS = { 'Data Analytics': 'Data Analysis' };
+    if (Object.keys(ALIAS).some(k => d.courses.some(c => c.course_name === k))) {
+      const fix = v => typeof v === 'string' ? Object.keys(ALIAS).reduce((t, k) => t.split(k).join(ALIAS[k]), v) : v;
+      const walk = o => { if (Array.isArray(o)) o.forEach((v, i) => { if (typeof v === 'string') o[i] = fix(v); else if (v && typeof v === 'object') walk(v); }); else if (o && typeof o === 'object') for (const k in o) { const v = o[k]; if (typeof v === 'string') o[k] = fix(v); else if (v && typeof v === 'object') walk(v); } };
+      walk(d.students); walk(d.tasks); walk(d.assessments); walk(d.notifications); walk(d.materials || []); walk(d.logs || []); ch = true;
+      const seen = {}; d.courses = d.courses.map(c => { c.course_name = fix(c.course_name); return c; }).filter(c => { if (seen[c.course_name]) return false; seen[c.course_name] = c; return true; });
+      d.students.forEach(s => { const c = seen[s.enr.course_name]; if (c) s.enr.course_id = c.course_id; });
+    }
+    const codes = {}; d.courses.forEach(c => { const want = { '3D Animation': 'ANI', 'SAP MM': 'SMM' }[c.course_name]; if (want && c.course_code !== want) { c.course_code = want; ch = true; } let k = c.course_code, n = 2; while (codes[k]) { k = c.course_code + n++; ch = true; } c.course_code = k; codes[k] = 1; });
+    if (ch) save(); return ch;
+  }
+  const d_reset = () => { try { const d = D(); d.fuDemoV1 = false; } catch (e) { } };
   function seedHistory() {
     const d = D(); if (d.fuDemoV1) return false; const T = today();
     d.followups = d.followups || [];
@@ -9685,7 +9715,7 @@ label:has(#f-tg){display:none!important}
     d.fuDemoV1 = true; save(); return true;
   }
 
-  try { if (addBatch3()) render(); if (seedHistory()) render(); } catch (e) { console.error('demo data', e); }
+  try { const n3 = addBatch3(), n4 = addBatch4(), mg = mergeCourses(); if (n3 || n4 || mg) { d_reset(); render(); } if (seedHistory()) render(); } catch (e) { console.error('demo data', e); }
 })();
 </script>
 <style id="cd10-style">
@@ -9935,7 +9965,7 @@ label:has(#f-tg){display:none!important}
       const hero = d.querySelector('.nx-hero');
       if (hero) {
         const msg = ((hero.querySelector('p') || {}).textContent || '').trim(), lab = !a.t ? 'No classes yet' : ok ? 'On track' : 'Below 75% goal', pct = a.t ? a.pct : 0;
-        hero.outerHTML = `<div class="at2"><div class="at2-top"><div><small>Overall attendance</small><div class="at2-n">${a.t ? pct + '<em>%</em>' : '–'}</div></div><span class="ah-chip ${ok ? '' : 'w'}"><i></i>${lab}</span></div>
+        hero.outerHTML = `<div class="at2"><div class="at2-top"><div><small>Overall attendance</small><div class="at2-n">${a.t ? pct + '<em>%</em>' : '–'}</div><div class="ah-dy">${a.P} of ${a.total} days present · ${a.perMonth} days/month × ${a.months}</div></div><span class="ah-chip ${ok ? '' : 'w'}"><i></i>${lab}</span></div>
           <div class="ah-bw"><div class="ah-g" style="left:75%"><span>75% goal</span></div><div class="ah-t"><i class="${ok ? '' : 'w'}" style="width:${Math.max(pct, pct ? 4 : 0)}%"></i></div><div class="ah-g2" style="left:75%"></div></div>
           <div class="ah-sc"><span>0</span><span>100</span></div>
           ${msg ? `<p class="at2-msg">${esc(msg)}</p>` : ''}
@@ -9946,7 +9976,7 @@ label:has(#f-tg){display:none!important}
         const dot = card.querySelector('.ad-dot'), tag = card.querySelector('.ad-tag'), sel = (S.attSel || '').slice(0, 10);
         const col = dot ? dot.style.background || '#8A94AD' : '#8A94AD', tg = tag ? tag.textContent : '', tbg = tag ? tag.style.background : '#EDF0F7', tcol = tag ? tag.style.color : col;
         const ttl = (card.querySelector('.ad-h small') || {}).textContent || '', lbl = (card.querySelector('.ad-h b') || {}).textContent || '', tx = (card.querySelector('.ad-p') || {}).textContent || '';
-        const ms = [...card.querySelectorAll('.ad-m div b')].map(b => b.textContent), work = ms[0] || '0', P = ms[1] || '0', A = ms[2] || '0';
+        const ms = [...card.querySelectorAll('.ad-m div b')].map(b => b.textContent), work = String(Math.min(DAYS_PER_MONTH, parseInt(ms[0], 10) || 0)), P = ms[1] || '0', A = ms[2] || '0';
         const m = S.am || 0, b = new Date(); b.setDate(1); b.setMonth(b.getMonth() + m); const pre = b.getFullYear() + '-' + String(b.getMonth() + 1).padStart(2, '0');
         let L = 0; for (const k in s.attendance) if (k.slice(0, 7) === pre && s.attendance[k] === 'Leave') L++;
         const dt = sel ? new Date(sel + 'T00:00:00') : new Date(), dn = dt.getDate(), mn = MON[dt.getMonth()], wk = WK[dt.getDay()];
@@ -10017,12 +10047,12 @@ label:has(#f-tg){display:none!important}
   /* 1) ATTENDANCE %: attended / classes held so far. Same number on every screen and the same number the 75% rule uses.
         (the old course-wide share is kept as `cover`) */
   const _as = attStats;
-  attStats = function (s) { const r = _as(s); return Object.assign({}, r, { cover: r.pct, pct: r.run }); };
+  attStats = function (s) { const r = _as(s); return Object.assign({}, r, { cover: r.pct }); }; /* pct stays days-based (present / months x 20) */
 
   /* installment allocation (registration first, then installments in order) */
   const alloc = s => { const p = s.plan; if (!p) return []; let pool = paidSum(s) - Number(p.reg_amount || 0); return p.installments.map(i => { const amt = Number(i.amount), got = Math.max(0, Math.min(amt, pool)); pool -= amt; return { no: i.no, amount: amt, due_date: i.due_date, got, left: amt - got }; }); };
   const refFor = p => { const n = Number(String(p.receipt_number).replace(/\D/g, '')) || 1, h6 = String((n * 7919 + 100003) % 1000000).padStart(6, '0'), dt = String(p.payment_date || '').replace(/-/g, '').slice(2), m = p.payment_mode; return m === 'UPI' ? 'UPI' + dt + h6 : m === 'Card' ? 'CARD' + h6 : m === 'Net Banking' ? 'NB' + dt + h6 : m === 'Cheque' ? 'CHQ' + h6 : m === 'DD' ? 'DD' + h6 : ''; };
-  const elapsedShare = s => { const e = s.enr, T = today(), tot = courseClassDays(s); let el = 0; if (e.course_start_date) for (let k = e.course_start_date; k < T; k = addDays(k, 1)) if (scheduled(s, k)) el++; return { el, tot }; };
+  const elapsedShare = s => { const e = s.enr, T = today(), tot = calClassDays(s); let el = 0; if (e.course_start_date) for (let k = e.course_start_date; k < T; k = addDays(k, 1)) if (scheduled(s, k)) el++; return { el, tot }; };
 
   /* 2) ONE-TIME DATA CLEAN-UP (also repairs data already saved in the browser) */
   function norm() {
@@ -10056,7 +10086,7 @@ label:has(#f-tg){display:none!important}
       /* b) a student who has not started yet: start date in the future (matches the admission message) */
       if (s.stage === 'new' && e.course_start_date && e.course_start_date <= T) { let ns = addDays(T, 6); for (let g = 0; g < 7 && !isWorkday(s, ns); g++) ns = addDays(ns, 1); e.course_start_date = ns; }
       /* c) course progress follows the classes held so far */
-      if (!isDone) { if (s.stage === 'new') e.progress_percent = 0; else { const { el, tot } = elapsedShare(s); e.progress_percent = tot ? clamp(Math.round(el / tot * 100), el ? 1 : 0, 95) : 0; } }
+      if (!isDone && !e.progress_manual) { if (s.stage === 'new') e.progress_percent = 0; else { const { el, tot } = elapsedShare(s); e.progress_percent = tot ? clamp(Math.round(el / tot * 100), el ? 1 : 0, 95) : 0; } }
       /* d) certificate cannot move ahead of course completion */
       if (s.certificate && s.certificate.status !== 'Pending' && !isDone) { s.certificate.status = 'Pending'; s.certificate.certificate_number = ''; s.certificate.issued_at = ''; }
       /* e) a project is submitted / reviewed only after the course is reasonably under way */
@@ -10230,7 +10260,7 @@ button.pc-rq{width:100%;text-align:left}
   };
   const isDone = s => (s.completion && s.completion.course_status === 'Completed') || s.enr.enrollment_status === 'Completed';
   /* progress = classes held so far / classes in the whole course (100 once the course is marked completed) */
-  BX.progress = s => { if (isDone(s)) return 100; if (s.stage === 'new') return 0; const c = classCounts(s); return c.tot ? clamp(Math.round(c.held / c.tot * 100), c.held ? 1 : 0, 95) : 0; };
+  BX.progress = s => { if (isDone(s)) return 100; if (s.stage === 'new') return 0; if (s.enr.progress_manual) return clamp(Math.round(Number(s.enr.progress_percent) || 0), 0, 100); const c = classCounts(s); return c.tot ? clamp(Math.round(c.held / c.tot * 100), c.held ? 1 : 0, 95) : 0; };
   BX.isDone = isDone;
 
   /* ---------- fees: schedule, allocation, status ---------- */
@@ -10328,16 +10358,20 @@ button.pc-rq{width:100%;text-align:left}
     return v;
   };
 
-  /* ---------- admin: progress is calculated, only the topics are typed ---------- */
+  /* ---------- admin / staff: set the progress % with a meter (slider) ---------- */
   A.progedit = d => {
-    const s = stu(d.reg), e = s.enr, c = classCounts(s);
+    const s = stu(d.reg), e = s.enr, val = BX.progress(s), c = classCounts(s);
     openSheet(`<h3>Course progress</h3><p class="sub">${esc(s.full_name)} · ${esc(e.course_name)}</p>
-      <div class="row" style="margin-top:6px"><b class="grow">Progress</b><b style="color:var(--accent);font-size:20px">${BX.progress(s)}%</b></div>
-      <p class="mut" style="margin:6px 0 14px;font-size:12.5px">Calculated from the classes held: ${c.held} of ${c.tot} until the last day, ${fmtD(BX.end(s))}. It updates by itself every day, so every screen shows the same number.</p>
-      ${F.ta('pt', 'Topics covered / remarks', e.progress_remarks, 'e.g. HTML, CSS, JavaScript DOM…')}
-      <div class="btns"><button class="btn sec" data-a="close">Cancel</button><button class="btn" data-a="progsave3" data-reg="${s.registration_number}">Save topics</button></div>`);
+      <div class="row" style="margin-top:6px"><b class="grow">Progress</b><b id="pv" style="color:var(--accent);font-size:24px">${val}%</b></div>
+      <input type="range" id="f-pg" min="0" max="100" step="1" value="${val}" style="width:100%;margin:14px 0 6px;accent-color:var(--accent)" oninput="document.getElementById('pv').textContent=this.value+'%'">
+      <div class="row" style="justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:10px"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      <div class="btns" style="margin-bottom:10px"><button class="btn sec" onclick="var r=document.getElementById('f-pg');r.value=Math.max(0,+r.value-5);document.getElementById('pv').textContent=r.value+'%'">− 5%</button><button class="btn sec" onclick="var r=document.getElementById('f-pg');r.value=Math.min(100,+r.value+5);document.getElementById('pv').textContent=r.value+'%'">+ 5%</button></div>
+      <p class="mut" style="margin:0 0 14px;font-size:12px">${e.progress_manual ? 'Set by you.' : 'Currently automatic'} · ${c.held} of ${c.tot} classes held by the calendar.</p>
+      <div class="btns"><button class="btn sec" data-a="close">Cancel</button><button class="btn" data-a="progsave3" data-reg="${s.registration_number}">Save progress</button></div>
+      ${e.progress_manual ? `<button class="btn sec" style="width:100%;margin-top:8px" data-a="progauto" data-reg="${s.registration_number}">Switch back to automatic</button>` : ''}`);
   };
-  A.progsave3 = d => { const s = stu(d.reg); s.enr.progress_remarks = fv('pt'); save(); S.sheet = null; toast('Topics saved', 'ok'); render(); };
+  A.progsave3 = d => { const s = stu(d.reg), v = Math.max(0, Math.min(100, Math.round(+$('#f-pg').value || 0))); s.enr.progress_percent = v; s.enr.progress_manual = true; save(); notify({ to: s.registration_number, notification_type: 'Bulk Message', title: 'Course progress updated', message: 'You are now at ' + v + '% of ' + s.enr.course_name + '.' }); S.sheet = null; toast('Progress saved: ' + v + '%', 'ok'); render(); };
+  A.progauto = d => { const s = stu(d.reg); delete s.enr.progress_manual; s.enr.progress_percent = BX.progress(s); save(); S.sheet = null; toast('Progress is automatic again', 'ok'); render(); };
 
   /* =====================================================================
      STUDENT LEARN: same card model as Course completion
@@ -10483,7 +10517,7 @@ button.pc-rq{width:100%;text-align:left}
   /* one requirement list for every screen (student card, full details, admin) */
   BX.reqs = function (s) {
     const a = attStats(s), tk = tasksOf(s), pj = s.project, c = s.completion || {}, out = [];
-    out.push(['Attendance ≥ 75%', !a.t || a.run >= 75, a.t ? a.pct + '% attended' : 'No classes yet']);
+    out.push(['Attendance ≥ 75%', !a.t || a.run >= 75, a.t ? a.P + ' of ' + a.total + ' days present (' + a.pct + '%)' : 'No classes yet']);
     const td = tk.filter(x => x.status === 'Completed' || x.status === 'Submitted').length;
     out.push(['Assignments submitted', tk.length ? td === tk.length : true, tk.length ? td + ' of ' + tk.length + ' submitted' : 'None assigned']);
     if (pj) out.push(['Final project evaluated', pj.status === 'Evaluated', pj.status === 'Evaluated' ? 'Score ' + pj.evaluation_score + '/100' : pj.status]);
@@ -10543,7 +10577,7 @@ button.pc-rq{width:100%;text-align:left}
   root.querySelectorAll('.a2-r').forEach(r=>{
     r.querySelectorAll('.a2-g button').forEach(b=>b.setAttribute('data-l',b.dataset.v[0]));
     if(r.querySelector('.ap'))return;const b=r.querySelector('.a2-g button[data-reg]');if(!b)return;const s=stu(b.dataset.reg);if(!s)return;const a=attStats(s);
-    if(!a.t)return;r.querySelector('.t').insertAdjacentHTML('beforeend',`<span class="ap ${a.pct>=75?'':a.pct>=65?'mid':'lo'}">${a.pct}% attended · ${a.A} absent</span>`);});
+    if(!a.t)return;r.querySelector('.t').insertAdjacentHTML('beforeend',`<span class="ap ${a.run>=75?'':a.run>=65?'mid':'lo'}">${a.P}/${a.total} days · ${a.pct}% · ${a.A} absent</span>`);});
 }catch(e){console.error(e)}};try{render()}catch(e){}})();
 </script>
 <style id="fu-compact">
@@ -11144,7 +11178,8 @@ button.pc-rq{width:100%;text-align:left}
   const alloc = s => { const p = s.plan; if (!p || !p.installments) return []; let pool = paidSum(s) - Number(p.reg_amount || 0); return p.installments.map(i => { const amt = Number(i.amount), got = Math.max(0, Math.min(amt, pool)); pool -= amt; return { amt, got, left: amt - got, due: i.due_date }; }); };
   const data = m => { const rows = []; act().forEach(s => alloc(s).forEach(i => { if (String(i.due).slice(0, 7) === m) rows.push(Object.assign({ s }, i)); }));
     const target = rows.reduce((a, r) => a + r.amt, 0), paid = rows.reduce((a, r) => a + r.got, 0), open = rows.filter(r => r.left > 0).sort((a, b) => b.left - a.left);
-    return { m, rows, target, paid, left: target - paid, pct: target ? Math.round(paid / target * 100) : 0, open }; };
+    let cash = 0; D().students.forEach(st => st.payments.forEach(p => { if (String(p.payment_date).slice(0, 7) === m) cash += Number(p.amount_paid); }));
+    return { m, rows, target, paid, left: target - paid, pct: target ? Math.round(paid / target * 100) : 0, open, cash }; };
   /* cumulative collected (payments dated in the month) + scheduled (installments falling due) by week bucket */
   const series = m => { const dim = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(), ed = [7, 14, 21, dim], lb = ['1-7', '8-14', '15-21', '22-' + dim], got = [0, 0, 0, 0], sch = [0, 0, 0, 0];
     const bk = d => { const n = +String(d).slice(8, 10); return n <= 7 ? 0 : n <= 14 ? 1 : n <= 21 ? 2 : 3; };
@@ -11176,7 +11211,7 @@ button.pc-rq{width:100%;text-align:left}
   const html = () => {
     const m0 = mk(0), m1 = mk(1), a = data(m0), b = data(m1), T = today();
     const sel = S.cv3 === 'next' ? 'next' : 'this', fsel = S.cv3f === 'next' ? 'next' : 'this', cur = sel === 'this' ? a : b, fcur = fsel === 'this' ? a : b;
-    const st = x => x.pct >= 70 ? ['On Track', 'ok', '#0E9F6E'] : x.pct >= 40 ? ['Needs Attention', 'warn', '#F26A10'] : ['Needs Attention', 'warn', '#F26A10'];
+    const st = x => !x.target ? ['No installment due', 'ok', '#0E9F6E'] : x.pct >= 70 ? ['On Track', 'ok', '#0E9F6E'] : x.pct >= 40 ? ['Needs Attention', 'warn', '#F26A10'] : ['Needs Attention', 'warn', '#F26A10'];
     const sa = st(a), sb = st(b), cc = '#2454E8', over = a.open.filter(r => r.due < T).length;
     const card = (x, ttl, sub, tone, s2, go) => `<div class="cv3-m ${tone}">
         <button class="hd" data-a="cv3m" data-m="${go}" aria-label="Show ${ttl} in the overview chart"><span class="ci">${ic('cal', 's')}</span><span class="tx"><b>${ttl}</b><small>${sub}</small></span><span class="ch">${ic('next', 'xs')}</span></button>
@@ -11189,12 +11224,12 @@ button.pc-rq{width:100%;text-align:left}
     return `<section class="sa2-card cv3"><div class="sa2-h"><span class="ic g">${ic('rupee')}</span><div><h3>Collection target</h3><small>Paid vs yet to collect</small></div><button class="lnk" data-a="tab" data-t="coll">Details ›</button></div>
       <div class="cv3-top">${card(a, 'This Month', mYear(m0), 'tn', sa, 'this')}${card(b, 'Next Month', mYear(m1), 'to', sb, 'next')}</div>
       <div class="cv3-ov"><div class="oh"><b>Collection Overview</b><div class="sg"><button class="${sel === 'this' ? 'on' : ''}" data-a="cv3m" data-m="this">This Month</button><button class="${sel === 'next' ? 'on' : ''}" data-a="cv3m" data-m="next">Next Month</button></div></div>
-        <div class="ob"><div class="ovx"><div class="l"><small>Collected so far</small><b>${inr(cur.paid)}</b><em>of ${inr(cur.target)} target</em></div><span class="pcx"><b>${cur.pct}%</b><small>collected</small></span></div>
+        <div class="ob"><div class="ovx"><div class="l"><small>Collected so far</small><b>${inr(cur.paid)}</b><em>${cur.target ? 'of ' + inr(cur.target) + ' target' : 'No installment falls due in ' + mLong(cur.m) + (cur.cash ? ' · cash received ' + inr(cur.cash) : '')}</em></div><span class="pcx"><b>${cur.pct}%</b><small>collected</small></span></div>
           <div class="segx"><u class="c" style="width:${cur.pct}%"></u><u class="p" style="width:${100 - cur.pct}%"></u></div>
           <div class="lgx"><span><i class="c"></i>Collected <b>${inr(cur.paid)}</b></span><span><i class="p"></i>Pending <b>${inr(cur.left)}</b></span></div>${chart(cur.m, cc, cur.target)}<div class="sub">Dashed line = scheduled to fall due · solid = received</div></div></div>
       <div class="cv3-pd"><div class="oh"><b>Pending Details</b><button class="lnk" data-a="tab" data-t="coll">View Details ›</button></div>
-        <button class="prx nx" data-a="tgo" data-m="Next month"><span class="px">${ic('cal', 's')}</span><span class="tx"><small>Next Month Target</small><b>${mLong(m1)} ${m1.slice(0, 4)}</b><span class="mb"><u style="width:${Math.max(b.pct, b.pct ? 4 : 0)}%"></u></span><em>${b.open.length} ${b.open.length === 1 ? 'student' : 'students'} · ${b.pct}% collected</em></span><span class="am"><small>Yet to collect</small><b>${inr(b.left)}</b></span><i>›</i></button>
-        <button class="prx tm" data-a="tgo" data-m="This month"><span class="px">${ic('clip', 's')}</span><span class="tx"><small>This Month Due (Not Paid)${over ? `<span class="od"><s></s>${over} overdue</span>` : ''}</small><b>${mLong(m0)} ${m0.slice(0, 4)}</b><span class="mb"><u style="width:${Math.max(a.pct, a.pct ? 4 : 0)}%"></u></span><em>${a.open.length} ${a.open.length === 1 ? 'student' : 'students'} · ${a.pct}% collected</em></span><span class="am"><small>Yet to collect</small><b>${inr(a.left)}</b></span><i>›</i></button></div></section>`;
+        <button class="prx nx" data-a="tgo" data-m="Next month"><span class="px">${ic('cal', 's')}</span><span class="tx"><small>Next Month Target</small><b>${mLong(m1)} ${m1.slice(0, 4)}</b><span class="mb"><u style="width:${Math.max(b.pct, b.pct ? 4 : 0)}%"></u></span><em>${b.target ? b.open.length + (b.open.length === 1 ? ' student' : ' students') + ' · ' + b.pct + '% collected' : 'No installment due'}</em></span><span class="am"><small>Yet to collect</small><b>${inr(b.left)}</b></span><i>›</i></button>
+        <button class="prx tm" data-a="tgo" data-m="This month"><span class="px">${ic('clip', 's')}</span><span class="tx"><small>This Month Due (Not Paid)${over ? `<span class="od"><s></s>${over} overdue</span>` : ''}</small><b>${mLong(m0)} ${m0.slice(0, 4)}</b><span class="mb"><u style="width:${Math.max(a.pct, a.pct ? 4 : 0)}%"></u></span><em>${a.target ? a.open.length + (a.open.length === 1 ? ' student' : ' students') + ' · ' + a.pct + '% collected' : 'No installment due'}</em></span><span class="am"><small>Yet to collect</small><b>${inr(a.left)}</b></span><i>›</i></button></div></section>`;
   };
 
 
@@ -11211,7 +11246,7 @@ button.pc-rq{width:100%;text-align:left}
     const list = x.open.slice().sort((p, c) => p.due < c.due ? -1 : p.due > c.due ? 1 : 0), shown = S.cfall ? list : list.slice(0, 5);
     const avc = ['#2454E8', '#0F1B4D', '#F26A10', '#1B3A9E'];
     const down = ic('back', 'xs').replace('<polyline points="15 18 9 12 15 6"/>', '<polyline points="6 9 12 15 18 9"/>');
-    const msg = x.pct >= 70 ? ['Great Progress!', 'Almost there, keep it up'] : x.pct >= 40 ? ['Good Progress!', 'Keep going to achieve your target'] : x.pct > 0 ? ['Needs a Push', 'Follow up to reach your target'] : ['Just Getting Started', 'No collection recorded yet'];
+    const msg = x.pct >= 70 ? ['Great Progress!', 'Almost there, keep it up'] : x.pct >= 40 ? ['Good Progress!', 'Keep going to achieve your target'] : x.pct > 0 ? ['Needs a Push', 'Follow up to reach your target'] : !x.target ? ['Nothing due', 'No installment falls due in ' + mLong(m) + (x.cash ? ' · cash received ' + inr(x.cash) : '')] : ['Just Getting Started', 'No collection recorded yet'];
     const art = `<svg viewBox="0 0 120 84" width="104" height="73" aria-hidden="true"><ellipse cx="60" cy="78" rx="46" ry="5" fill="#C9D4F2" opacity=".6"/><rect x="22" y="58" width="68" height="12" rx="3" fill="#1B3A9E"/><rect x="26" y="46" width="62" height="12" rx="3" fill="#2454E8"/><rect x="30" y="34" width="56" height="12" rx="3" fill="#5B8CFF"/><path d="M58 8 22 22l36 14 36-14z" fill="#0F1B4D"/><path d="M36 30v13c0 5 10 9 22 9s22-4 22-9V30l-22 8z" fill="#14246B"/><path d="M94 22v18" stroke="#F26A10" stroke-width="2.4" stroke-linecap="round"/><circle cx="94" cy="43" r="3.4" fill="#F26A10"/><circle cx="100" cy="64" r="15" fill="#F8A21B"/><circle cx="100" cy="64" r="11.5" fill="#FFC857"/><text x="100" y="69.5" text-anchor="middle" font-size="16" font-weight="800" fill="#B8710A" font-family="Inter,sans-serif">₹</text></svg>`;
     const row = (r, i) => `<div class="cf6-r"><span class="av" style="background:${avc[i % 4]}">${esc(ini(r.s.full_name))}</span><span class="x"><b>${esc(r.s.full_name)}</b><small>${esc(r.s.enr.course_name)}</small></span><span class="dt">${ic('cal', 's')}<span><small>Due Date</small><b>${fmtD(r.due)}</b></span></span><span class="am">${inr(r.left)}</span><button class="wa" data-a="cv3wa" data-reg="${esc(r.s.registration_number)}" data-m="${m}" aria-label="Contact ${esc(r.s.full_name)} on WhatsApp">${ic('wa', 's')}</button></div>`;
     const body = `<div class="z cf6">
