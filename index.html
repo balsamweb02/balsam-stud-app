@@ -4918,15 +4918,37 @@ html[data-mode=dark] body{background:#05080F}
 #app#app#app#app#app#app :is(.card,.item,.li-row,.nu-c) :is(b,p,span,div){overflow-wrap:anywhere}
 #app#app#app#app#app#app .grow{min-width:0}
 @media(max-width:360px){
- #app#app#app#app#app#app .view{padding-left:12px;padding-right:12px}
  #app#app#app#app#app#app .fx-hs b{font-size:14px}
 }
 
-#app#app#app#app#app#app .seg{display:flex}
-#app#app#app#app#app#app .seg button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-#app#app#app#app#app#app .rd-fee h4{font-size:13.5px;letter-spacing:-.2px}
-#app#app#app#app#app#app .rd-fee .m>div:first-of-type{min-width:0;flex:1 1 auto}
+/* onboarding hero: keep text clear of the building photo on every width */
+#app#app#app#app#app#app[data-role=student] .bh-hero .tx,#app#app#app#app#app#app[data-role=student] .bh-hero .tx.wd{max-width:56%;padding-right:4px}
+#app#app#app#app#app#app[data-role=student] .bh-hero .sub,#app#app#app#app#app#app[data-role=student] .bh-hero p{white-space:normal;overflow-wrap:break-word}
+#app#app#app#app#app#app[data-role=student] .bh-hero p br{display:none}
+#app#app#app#app#app#app[data-role=student] .bh-hero .art{width:46%}
+@media(max-width:340px){#app#app#app#app#app#app[data-role=student] .bh-hero .hl{font-size:14px}#app#app#app#app#app#app[data-role=student] .bh-st{font-size:9.5px}}
+
+/* replace the old 'shrink text until it fits' hack with real wrapping */
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero h2,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero .hl,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero .sub,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero p,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-ban h3,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-ban p,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-note>span:last-child,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-next h3,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-next p,
+#app#app#app#app#app#app#app#app[data-role=student] .bh-row.c2 small{white-space:normal;overflow-wrap:break-word;overflow:visible}
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero .tx,#app#app#app#app#app#app#app#app[data-role=student] .bh-hero .tx.wd{width:58%;max-width:58%;box-sizing:border-box;padding-right:6px}
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero .hl{font-size:clamp(15px,5.6vw,20px);white-space:nowrap}
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero h2{font-size:clamp(13px,4.3vw,15.5px)}
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero .sub{font-size:clamp(11.5px,3.7vw,13.5px)}
+#app#app#app#app#app#app#app#app[data-role=student] .bh-hero p{font-size:clamp(10.5px,3.1vw,11.5px)}
 </style>
+<script id="mobile-fit-br">
+(function(){function f(){try{document.querySelectorAll('.bh-hero p br,.bh-ban p br,.bh-next p br').forEach(function(b){b.replaceWith(document.createTextNode(' '))})}catch(e){}}
+var r0=render;render=function(){var o=r0.apply(this,arguments);f();return o};try{f()}catch(e){}})();
+</script>
 </body>
 </html>
 <script>
