@@ -4876,6 +4876,57 @@ html[data-mode=dark] body{background:#05080F}
 
 
 <style id="att-days-css">.ah-dy{font-size:12px;font-weight:700;opacity:.85;margin:2px 0 6px}.at2-top .ah-dy{color:#66728F;opacity:1;margin-top:4px}</style>
+<style id="mobile-fit-final">
+/* ===== FINAL MOBILE FIT PASS (loaded last, wins over earlier patches) ===== */
+#app#app#app#app#app#app .view{overflow-x:hidden}
+#app#app#app#app#app#app .view img,#app#app#app#app#app#app .view svg{max-width:100%}
+#app#app#app#app#app#app :is(.chip,.pill,.tag,.badge,.ah-chip,.rd-ok,.fu6-p,.hbtn.txt,.chips .chip,.cl2-t span,[class$="-pill"],[class$="-chip"],[class$="-badge"],[class*="-st "],.st){white-space:nowrap;flex:none}
+#app#app#app#app#app#app :is(.btn,.btns button,.tabs button){white-space:nowrap}
+#app#app#app#app#app#app .tabs button{min-width:0;padding-left:2px;padding-right:2px;font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+/* stat tiles: numbers never wrap, labels stay on one line */
+#app#app#app#app#app#app :is(.fx-hs,.sa-hx-st,.cl2-s,.hx-crs .sa-hx-st,.ah-pal)>*{min-width:0}
+#app#app#app#app#app#app .fx-hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app#app#app#app#app#app .fx-hs>div{min-width:0;padding-left:10px;padding-right:10px}
+#app#app#app#app#app#app .fx-hs b{display:block;white-space:nowrap;font-size:clamp(14px,4.6vw,19px);letter-spacing:-.3px}
+#app#app#app#app#app#app .fx-hs span,#app#app#app#app#app#app .sa-hx-st small,#app#app#app#app#app#app .cl2-s span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:10.5px}
+#app#app#app#app#app#app .sa-hx-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app#app#app#app#app#app .sa-hx-st button{min-width:0;padding-left:6px;padding-right:6px}
+#app#app#app#app#app#app .sa-hx-st b{white-space:nowrap;font-size:clamp(14px,4.6vw,18px)}
+#app#app#app#app#app#app .cl2-s{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#app#app#app#app#app#app .cl2-s button{min-width:0;padding-left:4px;padding-right:4px}
+/* three-column info strip (class days / time slot / start date) */
+#app#app#app#app#app#app .rd-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app#app#app#app#app#app .rd-row3>div{min-width:0;flex-direction:column;align-items:flex-start;gap:6px}
+#app#app#app#app#app#app .rd-row3 small{white-space:nowrap;font-size:10.5px}
+#app#app#app#app#app#app .rd-row3 b{font-size:12.5px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+/* progress / fee course cards: stack instead of squeezing */
+#app#app#app#app#app#app .rd-prog>div:first-child{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+#app#app#app#app#app#app .rd-prog h4,#app#app#app#app#app#app .rd-fee h4{white-space:nowrap;font-size:15px}
+#app#app#app#app#app#app .rd-fee .rt{text-align:right;flex:none}
+#app#app#app#app#app#app .rd-fee .m{gap:10px}
+/* attendance header chip */
+#app#app#app#app#app#app .at2-top{gap:8px;flex-wrap:nowrap}
+#app#app#app#app#app#app .at2-top .ah-chip{padding:5px 10px;font-size:11px}
+/* list rows: name takes the free space, amount and pill stay compact */
+#app#app#app#app#app#app .fu6-r1{gap:8px}
+#app#app#app#app#app#app .fu6-r1 .fx2-in{flex:1 1 0;min-width:0}
+#app#app#app#app#app#app .fu6-r1 .fx2-in b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#app#app#app#app#app#app .fu6-r1 .fx2-am{flex:none;text-align:right}
+#app#app#app#app#app#app .fu6-r1 .fu6-p{padding:3px 8px;font-size:10px}
+#app#app#app#app#app#app .fu6-r1>svg{display:none}
+/* generic: long text inside cards must wrap, never push the card wider */
+#app#app#app#app#app#app :is(.card,.item,.li-row,.nu-c) :is(b,p,span,div){overflow-wrap:anywhere}
+#app#app#app#app#app#app .grow{min-width:0}
+@media(max-width:360px){
+ #app#app#app#app#app#app .view{padding-left:12px;padding-right:12px}
+ #app#app#app#app#app#app .fx-hs b{font-size:14px}
+}
+
+#app#app#app#app#app#app .seg{display:flex}
+#app#app#app#app#app#app .seg button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#app#app#app#app#app#app .rd-fee h4{font-size:13.5px;letter-spacing:-.2px}
+#app#app#app#app#app#app .rd-fee .m>div:first-of-type{min-width:0;flex:1 1 auto}
+</style>
 </body>
 </html>
 <script>
