@@ -697,13 +697,13 @@ function receiptPdf(s, p) {
   return layout({ title: 'PAYMENT RECEIPT', left: [['RECEIVED FROM', s.full_name], ['REGISTRATION NO.', s.registration_number], ['COURSE', s.enr.course_name]],
     right: [['RECEIPT NO.', p.receipt_number], ['PAYMENT DATE', fmtD(p.payment_date)], ['PAID BY', p.payment_mode + (p.reference ? ' (' + p.reference + ')' : '')]],
     cols: ['Description', 'Date', 'Reference', 'Amount'], xs: [40, 250, 350, 460], rows: [['Course fee instalment', fmtD(p.payment_date), p.receipt_number, rs(p.amount_paid)]],
-    summary: [['Total course fee', rs(s.enr.net_fee)], ['Paid till date', rs(cum)], ['Balance', rs(Math.max(0, s.enr.net_fee - cum)), 1]], note: s.enr.next_due_date && balance(s) > 0 ? 'Next due date: ' + fmtD(s.enr.next_due_date) : '' });
+    summary: [...(S.role === 'student' ? [] : [['Total course fee', rs(s.enr.net_fee)]]), ['Paid till date', rs(cum)], ['Balance', rs(Math.max(0, s.enr.net_fee - cum)), 1]], note: s.enr.next_due_date && balance(s) > 0 ? 'Next due date: ' + fmtD(s.enr.next_due_date) : '' });
 }
 function invoicePdf(s) {
   const rows = s.payments.map(p => ['Payment received', fmtD(p.payment_date), p.receipt_number, rs(p.amount_paid)]); if (!rows.length) rows.push(['No payments recorded yet', '-', '-', '-']);
   return layout({ title: 'FEE INVOICE', left: [['BILLED TO', s.full_name], ['REGISTRATION NO.', s.registration_number], ['COURSE', s.enr.course_name]],
     right: [['INVOICE NO.', 'INV-' + s.registration_number + '-' + today().replace(/-/g, '')], ['ISSUE DATE', fmtD(today())], ['NEXT DUE DATE', fmtD(s.enr.next_due_date)]],
-    cols: ['Description', 'Date', 'Reference', 'Amount'], xs: [40, 250, 350, 460], rows, summary: [['Total course fee', rs(s.enr.net_fee)], ['Amount paid', rs(paidSum(s))], ['Balance due', rs(balance(s)), 1]], note: 'Please pay before the due date to keep your account up to date.' });
+    cols: ['Description', 'Date', 'Reference', 'Amount'], xs: [40, 250, 350, 460], rows, summary: [...(S.role === 'student' ? [] : [['Total course fee', rs(s.enr.net_fee)]]), ['Amount paid', rs(paidSum(s))], ['Balance due', rs(balance(s)), 1]], note: 'Please pay before the due date to keep your account up to date.' });
 }
 
 /* =====================================================================
@@ -1589,7 +1589,7 @@ V.s_home = () => {
     return {
       greet: { t: 'Welcome, ' + esc(s.full_name.split(' ')[0]) + ' 👋', s: 'Your admission is confirmed' }, hdr, body: `<div class="card hero"><div class="grow"><div class="mut">Your course starts</div><div class="big">${n > 0 ? 'in ' + n + ' day' + (n > 1 ? 's' : '') : n === 0 ? 'today' : 'soon'}</div><div class="mut" style="margin-top:4px">${fmtD(e.course_start_date)} · ${esc(e.slot_days)}, ${slotText(s)}</div></div><span class="ico g" style="width:54px;height:54px;border-radius:18px">${ic('award', 'l')}</span></div>
       <div class="note">Welcome to Balsam! Your full dashboard — attendance, tasks, materials and more — unlocks once the institute activates your account.</div>` +
-        sec('Your admission') + `<div class="card"><div class="kv">${kv('Course', esc(e.course_name))}${kv('Faculty', esc(e.faculty_name))}${kv('Duration', e.duration_months + ' months')}${kv('Course fee', inr(e.net_fee))}${kv('Paid', inr(paidSum(s)))}${kv('Balance', inr(balance(s)))}</div></div>` + (nt ? sec('Latest message') + `<button class="card tap" data-a="tab" data-t="notif"><b>${esc(nt.title)}</b><div class="mut" style="white-space:pre-line;margin-top:3px">${esc(nt.message)}</div></button>` : '')
+        sec('Your admission') + `<div class="card"><div class="kv">${kv('Course', esc(e.course_name))}${kv('Faculty', esc(e.faculty_name))}${kv('Duration', e.duration_months + ' months')}${kv('Paid', inr(paidSum(s)))}${kv('Balance', inr(balance(s)))}</div></div>` + (nt ? sec('Latest message') + `<button class="card tap" data-a="tab" data-t="notif"><b>${esc(nt.title)}</b><div class="mut" style="white-space:pre-line;margin-top:3px">${esc(nt.message)}</div></button>` : '')
     };
   }
   const R = reqs(s), met = R.filter(r => r[1]).length, b = balance(s), a = attStats(s), up = nextUp(s).slice(0, 3), nt = myNotifs(s)[0], todayOn = scheduled(s, T) && s.stage === 'active', tv = s.attendance[T];
@@ -2547,7 +2547,7 @@ html[data-mode=dark] body{background:#05080F}
         <button class="pf-act" data-a="go" data-v="s_complete"><i>${ic('layers')}</i>Progress ${pc}%</button>
         <button class="pf-act" data-a="help"><i>${ic('help')}</i>Help</button></div>
       ${claimed ? `<div class="note" style="margin:6px 0 0">You told the institute you paid. They will confirm and record it soon.</div>` : ''}
-      <div class="card" style="margin-top:12px"><div class="in-h">Fee summary</div><div class="pf-sum"><span>Course fee</span><b>${inr(net)}</b></div><div class="pf-sum"><span>Paid so far</span><b style="color:var(--ok)">${inr(paid)}</b></div><div class="pf-sum"><span>Balance</span><b>${inr(b)}</b></div></div>
+      <div class="card" style="margin-top:12px"><div class="in-h">Fee summary</div><div class="pf-sum"><span>Paid so far</span><b style="color:var(--ok)">${inr(paid)}</b></div><div class="pf-sum"><span>Balance</span><b>${inr(b)}</b></div></div>
       <div class="card" style="margin-top:12px"><div class="in-h" style="margin-bottom:0">Transactions</div>${tx.length ? list : '<div class="mut" style="padding:12px 0">No payments yet. Your receipts will be listed here.</div>'}</div>`
     };
   };
@@ -8088,7 +8088,7 @@ label:has(#f-tg){display:none!important}
     } catch (e) { console.error('nav tabs', e); }
   };
   let sx = 0, sy = 0, ok = false;
-  document.addEventListener('touchstart', e => { const t = e.touches[0], a = document.getElementById('app'), r = a.getBoundingClientRect(); sx = t.clientX; sy = t.clientY; ok = S.role === 'student' && S.stack.length && !S.sheet && (t.clientX - r.left) < 28; }, { passive: true });
+  document.addEventListener('touchstart', e => { const t = e.touches[0], a = document.getElementById('app'), r = a.getBoundingClientRect(); sx = t.clientX; sy = t.clientY; ok = false;   /* edge-swipe back is handled once, by the global handler (two handlers made it go back twice) */ }, { passive: true });
   document.addEventListener('touchend', e => { if (!ok) return; ok = false; const t = e.changedTouches[0]; if (t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 60) { try { back(); } catch (x) { } } }, { passive: true });
   try { render(); } catch (e) { }
 })();
@@ -11201,7 +11201,7 @@ button.pc-rq{width:100%;text-align:left}
       ${s.lb.map((t, i) => `<text x="${X(i).toFixed(1)}" y="118" text-anchor="middle" font-size="9" fill="#66728F">${t}</text>`).join('')}</svg>`; };
 
   /* Super Admin bottom bar: Home · Fees (collection details) · Students · Attendance · Follow-up · More */
-  TABS.admin = [TABS.staff[0], ['coll', 'Growth', 'chart']].concat(TABS.staff.slice(1));
+  TABS.admin = [TABS.staff[0], ['coll', 'Growth', 'chart']].concat(TABS.staff.slice(1).filter(x => x[0] !== 'att'));   /* Super Admin: Attendance lives under More */
   A.cv3m = d => { S.cv3 = d.m; render(); };                 /* chart toggle */
   A.cv3f = d => { S.cv3f = d.m; render(); };                /* follow-up tab */
   A.cv3wa = d => { const s = stu(d.reg); if (!s) return; const x = data(d.m), r = x.rows.find(q => q.s.registration_number === d.reg && q.left > 0);
@@ -13078,23 +13078,25 @@ ${s.stage === 'new' ? '' : `<div class="rd-card rd-lk">${linkRow('edit', '', 'Da
     return { reg, a1, adm: (p && p.admission_date) || s.admission_date || e.course_start_date };
   }
   const admPaid = s => { const pi = plan(s); return paidSum(s) >= pi.reg + pi.a1; };
-  const isLive = s => s.stage !== 'new' && s.enr.course_start_date && s.enr.course_start_date <= today();
+  const isLive = s => s.stage !== 'new' && s.enr.course_start_date && s.enr.course_start_date < today();
+  const regPaid = s => { const pi = plan(s); return !pi.reg || paidSum(s) >= pi.reg; };
   function homeState(s) {
     if (isLive(s)) return 'live';
-    if (s.stage !== 'new' || (s.enr && s.enr.schedule_confirmed)) return 'sched';
-    return admPaid(s) ? 'adm' : 'reg';
+    if (s.stage !== 'new') return 'sched';
+    if (!admPaid(s)) return 'reg';                         /* admission fee not paid yet: stay on stage 1 even if a schedule was entered */
+    return (s.enr && s.enr.schedule_confirmed) ? 'sched' : 'adm';
   }
 
   /* ------------------------------------------------------------ building blocks */
   const journey = steps => {
     const ic = ['check', 'clock', 'calc', 'play'];
-    return `<div class="bh-jr">${steps.map((p, i) => `<div class="bh-st ${p.st} ${i && steps[i - 1].st === 'done' ? 'lg' : ''}"><div class="c">${bi(p.st === 'done' ? 'check' : p.ic || ic[i])}</div><span class="bh-tt">${p.t}</span><small>${p.s || '&nbsp;'}</small><em class="bh-sx">${p.st === 'done' ? 'Completed' : p.st === 'cur' ? 'In Progress' : 'Pending'}</em></div>`).join('')}</div>`;
+    return `<div class="bh-jr">${steps.map((p, i) => `<div class="bh-st ${p.st} ${i && steps[i - 1].st === 'done' ? 'lg' : ''}"><div class="c">${bi(p.st === 'done' ? 'check' : p.ic || ic[i])}</div><span class="bh-tt">${p.t}</span><small>${p.s || '&nbsp;'}</small><em class="bh-sx" style="display:none">${p.lb || (p.st === 'done' ? 'Completed' : p.st === 'cur' ? 'In Progress' : 'Pending')}</em></div>`).join('')}</div>`;
   };
   const VAL = `<div class="bh-val"><div><span class="ib"><svg viewBox="0 0 40 40" width="100%" height="100%" fill="none" stroke="#2F55D4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="5"/><circle cx="28" cy="16" r="4" stroke="#F47B20"/><path d="M5 31c0-6 4-9 9-9s9 3 9 9"/><path d="M25 24c5-1 10 1 10 7" stroke="#F47B20"/></svg></span><b>Expert<br>Mentorship</b>Work on real projects</div><div><span class="ib"><svg viewBox="0 0 40 40" width="100%" height="100%" fill="none" stroke="#2F55D4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8" stroke="#F47B20"/><circle cx="20" cy="20" r="2.5" fill="#F47B20" stroke="none"/></svg></span><b>Personalized Attention</b>Learning Flexibility</div><div><span class="ib"><svg viewBox="0 0 40 40" width="100%" height="100%" fill="none" stroke="#2F55D4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="14" r="4.5"/><circle cx="27" cy="14" r="4.5" stroke="#F47B20"/><path d="M4 31c0-6 4-9 9-9s9 3 9 9"/><path d="M22 31c0-6 4-9 9-9s5 2 5 3" stroke="#F47B20"/></svg></span><b>Trusted by Learners</b>A strong learning community in Puducherry</div><div><span class="ib"><svg viewBox="0 0 40 40" width="100%" height="100%" fill="none" stroke="#2F55D4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 30l9-9 6 6 14-15" stroke="#F47B20"/><path d="M26 12h8v8" stroke="#F47B20"/><rect x="5" y="32" width="30" height="3" rx="1.5" fill="#2F55D4" stroke="none"/></svg></span><b>Career<br>Support</b>Build your portfolio &amp; get growth guidance</div></div>`;
 
   function home(s, st) {
     const e = s.enr, pi = plan(s), n = esc(first(s)), crs = esc(e.course_name);
-    const near = diff(today(), e.course_start_date) <= 3, online = e.mode === 'Online', modeTxt = online ? 'Online' : 'Classroom';
+    const near = e.course_start_date <= today(), online = e.mode === 'Online', modeTxt = online ? 'Online' : 'Classroom';
     const startD = fmtD(e.course_start_date), timing = `${esc(e.slot_days).replace('-', ' - ')}<br>${t12(e.slot_start_time)} - ${t12(e.slot_end_time)}`;
     const hero = (big, cls, sub, subCls, p) => `<div class="bh-hero"><div class="tx ${cls.includes('m') ? 'wd' : ''}"><h2>Welcome, ${n}! 👋</h2><div class="hl ${cls}">${big}</div>${sub ? `<div class="sub ${subCls || ''}">${sub}</div>` : ''}<div class="bar"></div><p>${p}</p></div><div class="art">${BUILDING}</div></div>`;
     const info = `<div class="bh-info"><div><span class="ib">${bi('cap')}</span><span><small>Course Name</small><b>${crs}</b></span></div><div><span class="ic2">${bi('idc')}</span><span><small>Registration No</small><b>${esc(s.registration_number)}</b></span></div><div><span class="ic2">${bi('cal')}</span><span><small>Duration</small><b>${e.duration_months} Months</b></span></div></div>`;
@@ -13106,38 +13108,41 @@ ${s.stage === 'new' ? '' : `<div class="rd-card rd-lk">${linkRow('edit', '', 'Da
     const R = { t: 'Registration', s: paid1, st: 'done' }, A2 = { t: 'Admission', s: paid2, st: 'done' };
     let h;
     if (st === 'reg') {
-      h = hero('Congratulations!', '', 'on your onboarding with Balsam!', '', 'You’ve taken the first step towards building your creative and professional future.') + info +
-        ban('Registration Confirmed', `Your registration reserves your seat for the ${crs} course. ✓`, pi.reg ? paid1 : '') +
-        `<h3 class="bh-h">Your Onboarding Journey</h3>` + J(R, { t: 'Admission', s: inr(pi.a1) + ' Due', st: 'cur' }, { t: 'Schedule<br>Confirmation', st: 'todo', ic: 'cal' }, { t: 'Learning<br>Begins', st: 'todo' }) +
+      const rp = true;                                     /* students are added by the admin only after the registration fee is paid */
+      h = hero('Congratulations!', '', 'on your onboarding with Balsam!', '', 'You’ve taken the first step towards<br>building your creative and professional future.') + info +
+        (rp ? ban('Registration Confirmed', `Your registration reserves your seat for the<br>${crs} course. ✓`, pi.reg ? paid1 : '')
+            : ban('Registration Pending', `Pay the registration amount of ${inr(pi.reg)} to reserve your seat for the ${crs} course.`)) +
+        `<h3 class="bh-h">Your Onboarding Journey</h3>` + J(rp ? R : { t: 'Registration', s: 'Pending', st: 'cur' }, rp ? { t: 'Admission', s: 'Pending', st: 'cur', lb: 'Pending' } : { t: 'Admission', st: 'todo' }, { t: 'Schedule<br>Confirmation', st: 'todo', ic: 'cal' }, { t: 'Learning<br>Begins', st: 'todo' }) +
         `<div class="bh-row c2"><div><span class="ib">${bi('cal')}</span><span><small>Admission Date</small><b>${fmtD(pi.adm)}</b></span></div><div><span class="ib">${bi('coins')}</span><span><b class="amt">${inr(pi.a1)}</b><small>Admission Fee (1st Installment)</small><span class="due">Due by Admission Date</span></span></div></div>` +
-        next('Next Step', ART.clip, 'Complete the Admission Process', 'Your learning journey is taking shape. Choose your preferred time slot and let us help you get started.', cta('Complete Admission', 'data-a="tab" data-t="fees"'));
+        next('Next Step', ART.clip, 'Complete the Admission Process', 'Your learning journey is taking shape.<br>Choose your preferred time slot and let us<br>help you get started.', cta(rp ? 'Complete Admission' : 'Pay Registration', 'data-a="tab" data-t="fees"'));
     } else if (st === 'adm') {
-      h = hero('Admission Confirmed!', 'g', 'You are now a part of Balsam!', 'g', 'Get ready to build your creative and professional future with us.') + info +
-        ban('Admission Confirmed', `Your admission is complete and your seat is confirmed for the ${crs} course.`) +
+      h = hero('Admission Confirmed!', 'g', 'You are now a part of Balsam!', 'g', 'Get ready to build your creative and<br>professional future with us.') + info +
+        ban('Admission Confirmed', `Your admission is complete and your seat is<br>confirmed for the ${crs} course.`) +
         `<h3 class="bh-h">Your Onboarding Journey</h3>` + J(R, A2, { t: 'Schedule<br>Confirmation', st: 'cur', ic: 'calc' }, { t: 'Learning<br>Begins', st: 'todo' }) +
-        `<div class="bh-note"><span class="ib">${bi('cal')}</span><span>We will shortly notify your <b>class schedule</b> (date and time) on this app.</span></div>` +
-        next('Next Step', ART.cal, 'Awaiting Schedule', 'We’re finalizing your class schedule and will notify you soon.', cta('Get Notified', 'data-a="rdnotify"', 'bell'));
+        `<div class="bh-note"><span class="ib">${bi('cal')}</span><span>We will shortly notify your <b>class schedule</b><br>(date and time) on this app.</span></div>` +
+        next('Next Step', ART.cal, 'Awaiting Schedule', 'We’re finalizing your class schedule<br>and will notify you soon.', cta('Get Notified', 'data-a="rdnotify"', 'bell'));
     } else {
-      const all = J(R, A2, { t: 'Schedule<br>Confirmed', st: 'done' }, near ? { t: 'Learning<br>Begins', st: 'done' } : { t: 'Learning<br>Begins', s: 'Starts ' + fmtD(e.course_start_date).replace(/ \d{4}$/, ''), st: 'cur', ic: 'play' });
+      const all = J(R, A2, { t: 'Schedule<br>Confirmed', st: 'done' }, { t: 'Learning<br>Begins', st: 'done' });
       if (!near) {
-        h = hero('Your Schedule is Confirmed!', 'g m', '', '', 'You’re all set to begin your learning journey with Balsam.') + info + ban('Learning Begins Soon!', 'Your class schedule is confirmed. Check your class details below.') +
+        h = hero('Your Schedule is Confirmed!', 'g m', '', '', 'You’re all set to begin your learning journey<br>with Balsam.') + info + ban('Learning Begins Soon!', 'Your class schedule is confirmed. Check<br>your class details below.') +
           `<div class="bh-sched"><div class="t">${bi('cal')} Your Class Schedule</div><div class="bh-row c3 w"><div><span class="ib">${bi('cal')}</span><span><small>Start Date</small><b>${startD}</b></span></div><div><span class="ib">${bi('clock')}</span><span><small>Class Timing</small><b>${timing}</b></span></div><div><span class="ib">${bi('group')}</span><span><small>Mode</small><b>${modeTxt}</b></span></div></div></div>` +
           `<h3 class="bh-h">Your Onboarding Journey</h3>` + all +
-          next('', ART.laptop, 'Get Ready for Your Classes!', `Your classes start on <b>${startD}</b>. Access your course, materials and updates from the Course tab.`, cta('Go to Course', 'data-a="tab" data-t="course"'));
+          next('', ART.laptop, 'Get Ready for Your Classes!', `Your classes start on <b>${startD}</b>.<br>Access your course, materials and<br>updates from the Course tab.`, cta('Go to Course', 'data-a="tab" data-t="course"'));
       } else {
-        h = hero('You’re All Set!', 'g', '', '', 'Your schedule is confirmed. Get ready to start your learning journey with Balsam.') + info + ban('Schedule Confirmed', 'Your class schedule is confirmed. You’re all set to begin your ' + (online ? 'online' : 'classroom') + ' training at Balsam.') +
+        h = hero('You’re All Set!', 'g', '', '', 'Your schedule is confirmed. Get ready<br>to start your learning journey<br>with Balsam.') + info + ban('Schedule Confirmed', 'Your class schedule is confirmed. You’re all set<br>to begin your ' + (online ? 'online' : 'classroom') + ' training at Balsam.') +
           `<h3 class="bh-h">Your Onboarding Journey</h3>` + all +
           `<div class="bh-row c3"><div><span class="ib">${bi('cal')}</span><span><small>Course Start Date</small><b>${startD}</b></span></div><div><span class="ib">${bi('clock')}</span><span><small>Class Timing</small><b>${timing}</b></span></div><div><span class="ib">${bi('group')}</span><span><small>Mode</small><b>${online ? 'Online<br>(Live)' : 'Classroom<br>(Offline)'}</b></span></div></div>` +
-          next('', ART.room, 'Get Ready for Your Classes!', 'Learn from expert mentors, work on real-world projects and build practical skills through ' + (online ? 'live online' : 'offline classroom') + ' training.', cta('View Course Details', 'data-a="tab" data-t="course"'));
+          next('', ART.room, 'Get Ready for Your Classes!', 'Learn from expert mentors, work on<br>real-world projects and build practical<br>skills through ' + (online ? 'live online' : 'offline classroom') + ' training.', cta('View Course Details', 'data-a="tab" data-t="course"'));
       }
     }
-    return `<div class="bh">${h}${VAL}</div>`;
+    return `<div class="bh">${h}</div>`;
   }
 
   /* ------------------------------------------------------------ wire in (home only; Course / tasks untouched) */
   const prevHome = V.s_home;
   V.s_home = function () {
     const s = me(); if (S.role !== 'student' || !s) return prevHome.apply(this, arguments);
+    if (s.stage === 'new' && s.enr.schedule_confirmed && admPaid(s) && s.enr.course_start_date && s.enr.course_start_date <= today()) { try { A.stuact({ reg: s.registration_number }); } catch (e) { s.stage = 'active'; save(); } }   /* the scheduled date has come: the course begins */
     const st = homeState(s);
     if (st === 'live') return prevHome.apply(this, arguments);
     return { t: 'Home', greet: { t: '', s: '' }, body: home(s, st) };
@@ -14340,7 +14345,7 @@ ${tests.length ? `<div class="as2-sh">Tests &amp; practicals</div>` + tests.map(
     const paid = paidSum(s);
     return { reg, a1, regPaid: paid >= reg, admPaid: paid >= reg + a1, adm: (p && p.admission_date) || s.admission_date || e.course_start_date };
   };
-  const stageOf = s => { const f = facts(s); if (!f.admPaid) return ['1 · Registration', 'warn']; if (!s.enr.schedule_confirmed) return ['2 · Admission confirmed', 'v']; return diff(today(), s.enr.course_start_date) <= 3 ? ['4 · Learning begins', 'ok'] : ['3 · Schedule confirmed', 'ok']; };
+  const stageOf = s => { const f = facts(s); if (!f.admPaid) return ['1 · Registration', 'warn']; if (!s.enr.schedule_confirmed) return ['2 · Admission confirmed', 'v']; return s.enr.course_start_date <= today() ? ['4 · Learning begins', 'ok'] : ['3 · Schedule confirmed', 'ok']; };
 
   /* ---------- admin: onboarding & class-schedule card on the student profile ---------- */
   const pv = V.a_student;
@@ -14353,8 +14358,8 @@ ${tests.length ? `<div class="as2-sh">Tests &amp; practicals</div>` + tests.map(
         <div class="ob-g"><div><span class="mut">Registration</span><b>${inr(f.reg)} · ${f.regPaid ? 'Paid' : 'Pending'}</b></div><div><span class="mut">Admission fee</span><b>${inr(f.a1)} · ${f.admPaid ? 'Paid' : 'Due ' + fmtD(f.adm)}</b></div>
         <div><span class="mut">Class schedule</span><b>${ok ? 'Confirmed' : 'Not confirmed'}</b></div><div><span class="mut">Mode</span><b>${esc(e.mode || 'Classroom')}</b></div>
         <div><span class="mut">Start date</span><b>${fmtD(e.course_start_date)}</b></div><div><span class="mut">Timing</span><b>${esc(e.slot_days)} · ${t12(e.slot_start_time)} – ${t12(e.slot_end_time)}</b></div></div>
-        ${f.admPaid ? '' : '<div class="note">Admission confirms automatically once the registration and first installment are recorded under Fees.</div>'}
-        <button class="btn" data-a="onbsched" data-reg="${s.registration_number}">${ok ? 'Edit class schedule' : 'Set &amp; confirm class schedule'}</button>
+        ${f.admPaid ? '' : '<div class="note">Class slot can be booked only after the first installment is recorded under Fees. Whatever amount the student actually pays as the first installment is accepted, and the shortfall moves to the next installment.</div>'}
+        <button class="btn" data-a="onbsched" data-reg="${s.registration_number}" ${f.admPaid ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>${ok ? 'Edit class schedule' : 'Set &amp; confirm class schedule'}</button>
         ${ok ? `<div style="height:8px"></div><button class="btn sec" data-a="onbundo" data-reg="${s.registration_number}">Mark schedule as not confirmed</button>` : ''}</div>`;
       const b = document.createElement('div'); b.innerHTML = v.body;
       const g = b.querySelector('.ad-g'); if (g) g.insertAdjacentHTML('afterend', card); else b.insertAdjacentHTML('beforeend', card);
@@ -14365,6 +14370,7 @@ ${tests.length ? `<div class="as2-sh">Tests &amp; practicals</div>` + tests.map(
 
   A.onbsched = d => {
     const s = stu(d.reg), e = s.enr, f = facts(s);
+    if (!f.admPaid) return toast('Record the first installment first — the class slot can be booked only after admission is complete.', 'bad');
     openSheet(`<h3>Class schedule</h3><p class="sub">${esc(s.full_name)} · ${esc(e.course_name)}</p>
       ${f.admPaid ? '' : '<div class="note" style="margin-bottom:12px">Admission is still pending, so the student will keep seeing the admission step until it is paid.</div>'}
       ${F.t('osd', 'Class start date *', e.course_start_date, { type: 'date' })}
@@ -14374,7 +14380,7 @@ ${tests.length ? `<div class="as2-sh">Tests &amp; practicals</div>` + tests.map(
       <div class="btns"><button class="btn sec" data-a="close">Cancel</button><button class="btn" data-a="onbsave" data-reg="${s.registration_number}">Confirm schedule</button></div>`);
   };
   A.onbsave = d => {
-    const s = stu(d.reg), e = s.enr; if (!need([['osd', 'the class start date'], ['osf', 'the start time'], ['oso', 'the end time']])) return;
+    const s = stu(d.reg), e = s.enr; if (!facts(s).admPaid) return toast('Record the first installment first.', 'bad'); if (!need([['osd', 'the class start date'], ['osf', 'the start time'], ['oso', 'the end time']])) return;
     const was = !!e.schedule_confirmed;
     e.course_start_date = fv('osd'); e.slot_days = fv('osw') || e.slot_days; e.slot_start_time = fv('osf'); e.slot_end_time = fv('oso'); e.mode = fv('osm') || 'Classroom'; e.schedule_confirmed = true;
     save();
@@ -14398,9 +14404,10 @@ ${tests.length ? `<div class="as2-sh">Tests &amp; practicals</div>` + tests.map(
         mk('Anandha Krishnan', 'BC2701', 'onb1', [2000], false, addDays(T, 14)),
         mk('Anandha Krishnan 2', 'BC2702', 'onb2', [2000, 12000], false, addDays(T, 14)),
         mk('Anandha Krishnan 3', 'BC2703', 'onb3', [2000, 12000], true, addDays(T, 12)),
-        mk('Anandha Krishnan 4', 'BC2704', 'onb4', [2000, 12000], true, addDays(T, 1)));
+        mk('Anandha Krishnan 4', 'BC2704', 'onb4', [2000, 12000], true, T));
       db.onbdemo1 = true; save();
     }
+    { const d4 = db.students.find(x => x.registration_number === 'BC2704'); if (d4 && d4.stage === 'new' && !d4.dm4 && d4.enr.course_start_date > today()) { d4.enr.course_start_date = today(); d4.dm4 = 1; save(); } }
   } catch (x) { console.error('onboarding demo', x); }
   try { render(); } catch (x) { }
 })();
@@ -14506,3 +14513,294 @@ ${tests.length ? `<div class="as2-sh">Tests &amp; practicals</div>` + tests.map(
 </script>
 
 <style id="no-total-fee">#app#app#app[data-role=student] .rf-tiles.one{grid-template-columns:1fr!important;display:grid}#app#app#app[data-role=student] .rf-tiles.one>div{width:100%}</style>
+
+<script id="sa-attendance-more">
+/* Super Admin: Attendance is no longer in the bottom bar; it is the first item under More > Daily work. */
+(function () {
+  const sup = () => S.role === 'admin' && !isStaff();
+  const pm = V.a_more;
+  V.a_more = function () {
+    const v = pm.apply(this, arguments);
+    if (sup() && v && typeof v.body === 'string' && v.body.indexOf('data-t="att"') < 0 && v.body.indexOf('<h3>Daily work</h3>') > -1) {
+      const item = `<button class="am-go" data-a="tab" data-t="att" style="--c:#2F55D4"><span class="i">${ic('cal')}</span><span class="x"><b>Attendance</b><span>Mark and review daily attendance</span></span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>`;
+      v.body = v.body.replace('<h3>Daily work</h3>', '<h3>Daily work</h3>' + item);
+    }
+    return v;
+  };
+  const pt = tabBar;
+  tabBar = function () {
+    let h = pt.apply(this, arguments);
+    if (sup() && S.tab === 'att' && typeof h === 'string') h = h.replace('data-t="more" class=""', 'data-t="more" class="on"');
+    return h;
+  };
+  try { render(); } catch (e) { }
+})();
+</script>
+
+<style id="onb-pay-strip">
+#app#app#app#app#app#app[data-role=student] .bh-pay{display:grid;grid-template-columns:1fr 1fr;border-radius:15px;background:#fff;border:1.5px solid #C9D6F0;box-shadow:0 4px 14px -6px rgba(15,27,77,.22);overflow:hidden}
+#app#app#app#app#app#app[data-role=student] .bh-pay>div{padding:9px 14px}
+#app#app#app#app#app#app[data-role=student] .bh-pay>div+div{border-left:1px solid #D5DEF2}
+#app#app#app#app#app#app[data-role=student] .bh-pay small{display:block;font:600 11.5px Inter,sans-serif;color:#4A5784}
+#app#app#app#app#app#app[data-role=student] .bh-pay b{display:block;font:800 19px/1.25 Poppins,sans-serif}
+#app#app#app#app#app#app[data-role=student] .bh-pay .pd{color:#17803A}
+#app#app#app#app#app#app[data-role=student] .bh-pay .bl{color:#E85D04}
+</style>
+<script id="onb-first-inst">
+/* The first installment is whatever Admin actually records after the registration fee (even if lower than
+   the planned amount). Admission completes on that payment; the shortfall moves to the next installment. */
+(function () {
+  function settle() {
+    const d = D(); let ch = false;
+    d.students.forEach(s => {
+      const p = s.plan; if (!p || s.stage !== 'new' || p.i1_settled || !p.installments || !p.installments.length) return;
+      const reg = Number(p.reg_amount || 0), paid = paidSum(s), I = p.installments, a1 = Number(I[0].amount);
+      if (paid <= reg) return;                              /* first installment not received yet */
+      const got = paid - reg;
+      if (got < a1) {
+        I[0].amount = got; p.i1_planned = a1;
+        if (I[1]) I[1].amount = Number(I[1].amount) + (a1 - got); else I.push({ no: 2, amount: a1 - got, due_date: addDays(I[0].due_date, 30) });
+      }
+      p.i1_settled = true; ch = true;
+    });
+    return ch;
+  }
+  const oSave = save; save = function () { try { settle(); } catch (e) { } return oSave.apply(this, arguments); };
+  const oRender = render; render = function () { try { if (settle()) save(); } catch (e) { } return oRender.apply(this, arguments); };
+  const pv = V.s_home;
+  V.s_home = function () {
+    const v = pv.apply(this, arguments), s = me();
+    if (s && v && typeof v.body === 'string' && v.body.indexOf('bh-h">Your Onboarding Journey') > -1) {
+      const strip = `<div class="bh-pay"><div><small>Paid</small><b class="pd">${inr(paidSum(s))}</b></div><div><small>Balance</small><b class="bl">${inr(balance(s))}</b></div></div>`;
+      /* Paid/Balance strip removed: not part of the approved design */
+    }
+    return v;
+  };
+  try { render(); } catch (e) { }
+})();
+</script>
+
+<script id="onb-sync">
+/* ===== Backend sync + Get Notified =====================================================
+   Same-origin Flask API (app.py). The server holds the shared database; every browser pulls it
+   on load, polls for changes (Admin records a payment / confirms the schedule -> the student's
+   Home updates by itself) and pushes its own saves. If two people saved at the same time the
+   changes are merged (3-way, record by record) instead of one overwriting the other.
+   Not served by app.py (file://, static hosting)? It silently stays on browser storage.
+   Another server?  set  window.BALSAM_API = 'https://your-host'  before this script. */
+(function () {
+  const BASE = (window.BALSAM_API || '').replace(/\/$/, '');
+  if (!BASE && !/^https?:$/.test(location.protocol)) return;
+  const origSave = save;
+  let ver = 0, live = false, busy = false, dirty = false, baseStr = null, lastUnread = null, timer = null;
+  const api = async (p, o) => {
+    const r = await fetch(BASE + p, Object.assign({ cache: 'no-store', headers: { 'Content-Type': 'application/json' } }, o));
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    return r.json();
+  };
+  const typing = () => { const a = document.activeElement; return !!(S.sheet || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))); };
+  const unread = () => { try { const s = me(); return s ? unreadOf(s) : null; } catch (e) { return null; } };
+
+  /* ---------- 3-way merge: base = last synced copy, l = my copy, s = server copy ---------- */
+  const J = JSON.stringify, eq = (a, b) => J(a) === J(b), isO = v => v && typeof v === 'object' && !Array.isArray(v);
+  const IDS = ['registration_number', 'notification_id', 'receipt_number', 'student_id', 'task_id', 'material_id', 'course_id', 'id'];
+  const idk = a => { const f = a.find(x => isO(x)); return f ? IDS.find(k => k in f) : null; };
+  function merge3(b, l, s) {
+    if (eq(l, b)) return s; if (eq(s, b) || eq(l, s)) return l;
+    if (isO(l) && isO(s)) {
+      const bb = isO(b) ? b : {}, o = {};
+      for (const k of new Set([...Object.keys(l), ...Object.keys(s)])) {
+        if (k === 'seq' && isO(l[k]) && isO(s[k])) { o[k] = {}; for (const q of new Set([...Object.keys(l[k]), ...Object.keys(s[k])])) o[k][q] = Math.max(l[k][q] || 0, s[k][q] || 0); continue; }
+        if (!(k in l)) { if (!eq(s[k], bb[k])) o[k] = s[k]; continue; }
+        if (!(k in s)) { if (!eq(l[k], bb[k])) o[k] = l[k]; continue; }
+        o[k] = merge3(bb[k], l[k], s[k]);
+      }
+      return o;
+    }
+    if (Array.isArray(l) && Array.isArray(s)) {
+      const k = idk(l) || idk(s); if (!k) return l;
+      const ba = Array.isArray(b) ? b : [], bm = new Map(ba.map(x => [x[k], x])), lm = new Map(l.map(x => [x[k], x])), out = [];
+      for (const it of s) { const id = it[k]; if (lm.has(id)) out.push(merge3(bm.get(id), lm.get(id), it)); else if (!bm.has(id) || !eq(bm.get(id), it)) out.push(it); }
+      const sm = new Set(s.map(x => x[k]));
+      for (const it of l) { const id = it[k]; if (!sm.has(id) && (!bm.has(id) || !eq(bm.get(id), it))) out.push(it); }
+      return out;
+    }
+    return l;
+  }
+
+  function adopt(state, v) {
+    ver = v; DBX = state; baseStr = J(state); origSave();
+    const u = unread();
+    if (lastUnread !== null && u !== null && u > lastUnread) {
+      try { const n = myNotifs(me())[0]; if (n && 'Notification' in window && Notification.permission === 'granted') new Notification(n.title || 'Balsam', { body: n.message || '' }); } catch (e) { }
+    }
+    lastUnread = u;
+    if (!typing()) { try { render(); } catch (e) { console.error(e); } }
+  }
+  async function pull() { const r = await api('/api/state'); if (!r.state) return push(true); adopt(r.state, r.version); }
+
+  async function push(force) {
+    if (busy) return; busy = true;
+    try {
+      for (let i = 0; i < 4; i++) {
+        dirty = false;
+        try {
+          const r = await api('/api/state', { method: 'PUT', body: JSON.stringify({ base: force ? 0 : ver, state: DBX }) });
+          ver = r.version; baseStr = J(DBX); break;
+        } catch (e) {
+          if (e.status !== 409) throw e;
+          const srv = await api('/api/state');                 /* someone saved first: merge, then retry */
+          DBX = merge3(baseStr ? JSON.parse(baseStr) : {}, DBX, srv.state); ver = srv.version; baseStr = J(srv.state); origSave();
+          if (!typing()) { try { render(); } catch (x) { } }
+        }
+      }
+    } catch (e) { console.warn('sync push failed', e); }
+    busy = false; if (dirty) schedule();
+  }
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(() => push(), 350); };
+  save = function () { origSave(); if (live) { dirty = true; schedule(); } };
+
+  const check = () => { if (busy || dirty || document.hidden) return; api('/api/version').then(r => { if (r.version !== ver && !dirty && !busy) return pull(); }).catch(() => { }); };
+  (async function start() {
+    try {
+      await api('/api/health'); await pull(); live = true; document.documentElement.setAttribute('data-sync', 'live');
+      setInterval(check, 4000); document.addEventListener('visibilitychange', check);
+    } catch (e) { console.info('Balsam API not reachable - using browser storage', e.message || e); }
+  })();
+
+  /* ---------- Get Notified: remembers the choice, asks for device alerts, confirms on screen ---------- */
+  A.rdnotify = () => {
+    const s = me(); if (!s) return;
+    if (!s.notify_schedule) {
+      s.notify_schedule = { on: true, at: Date.now() };
+      notify({ to: s.registration_number, notification_type: 'Bulk Message', title: 'You’ll be notified', message: 'We’ll alert you here as soon as your class schedule (start date, days, timing and mode) is confirmed.' });
+    }
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { }
+    toast('You’ll be notified as soon as your schedule is confirmed', 'ok'); tab('notif');
+  };
+  const pvHome = V.s_home;
+  V.s_home = function () {
+    const v = pvHome.apply(this, arguments), s = me();
+    if (s && s.notify_schedule && v && typeof v.body === 'string' && v.body.indexOf('data-a="rdnotify"') > -1) v.body = v.body.replace('Get Notified', 'Notification On ✓');
+    return v;
+  };
+  lastUnread = unread();
+  try { render(); } catch (e) { }
+})();
+</script>
+
+<style id="hero-welcome-fit">
+/* keep "Welcome, Name! 👋" on one line like the reference (long names shrink / truncate instead of wrapping) */
+#app#app#app#app#app#app[data-role=student] .bh-hero .tx{max-width:62%}
+#app#app#app#app#app#app[data-role=student] .bh-hero h2{font-size:clamp(12.5px,4.2vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+
+<style id="onb-narrow-phones">
+/* small phones (<= 370px): course row on two lines, tighter headline so nothing is cut or touches the photo */
+@media (max-width:370px){
+#app#app#app#app#app#app#app[data-role=student] .bh-info{grid-template-columns:1fr 1fr;row-gap:8px;padding:8px 2px}
+#app#app#app#app#app#app#app[data-role=student] .bh-info>div:first-child{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--bh-line)}
+#app#app#app#app#app#app#app[data-role=student] .bh-info>div:nth-child(2){border-left:0}
+#app#app#app#app#app#app#app[data-role=student] .bh-info>div:first-child b{white-space:normal;overflow:visible}
+#app#app#app#app#app#app#app[data-role=student] .bh-info small{white-space:normal}
+#app#app#app#app#app#app#app[data-role=student] .bh-hero .hl{font-size:21px!important}
+#app#app#app#app#app#app#app[data-role=student] .bh-hero p{font-size:12.5px!important}
+#app#app#app#app#app#app#app[data-role=student] .bh-row.c3{grid-template-columns:1fr 1fr;grid-template-areas:"a c" "b b";row-gap:8px;padding:8px 2px}
+#app#app#app#app#app#app#app[data-role=student] .bh-row.c3>div:nth-child(1){grid-area:a}
+#app#app#app#app#app#app#app[data-role=student] .bh-row.c3>div:nth-child(2){grid-area:b;border-left:0;border-top:1px solid #D5DEF2;padding-top:8px}
+#app#app#app#app#app#app#app[data-role=student] .bh-row.c3>div:nth-child(3){grid-area:c}
+#app#app#app#app#app#app#app[data-role=student] .bh-row.c3 b{white-space:normal;font-size:12px!important}
+}
+</style>
+
+<style id="sa-edge-fit">
+/* Super Admin Home + Growth: use the screen width (less empty space between the phone edge and the cards) */
+#app#app#app#app#app[data-sa="1"][data-view="a_home"] .view,
+#app#app#app#app#app[data-sa="1"][data-view="a_coll"] .view{padding-left:8px!important;padding-right:8px!important}
+#app#app#app#app#app[data-sa="1"][data-view="a_home"] .view>.z,
+#app#app#app#app#app[data-sa="1"][data-view="a_coll"] .view>.z{padding-left:0!important;padding-right:0!important;margin-left:0!important;margin-right:0!important}
+</style>
+<script id="sa-edge-flag">
+(function () {
+  const r0 = render;
+  render = function () {
+    const out = r0.apply(this, arguments);
+    try { const a = document.getElementById('app'); if (a) { if (S.role === 'admin' && !isStaff()) a.setAttribute('data-sa', '1'); else a.removeAttribute('data-sa'); } } catch (e) { }
+    return out;
+  };
+  try { render(); } catch (e) { }
+})();
+</script>
+
+<style id="ad-att-compact">
+/* Admin home: smaller attendance card (top hero card untouched) */
+#app#app#app#app[data-role=admin] .ad-att{margin:10px 0 2px;padding:13px 14px;border-radius:20px;box-shadow:0 8px 16px rgba(14,30,100,.18)}
+#app#app#app#app[data-role=admin] .ad-att .ad-h small{font-size:11px}
+#app#app#app#app[data-role=admin] .ad-att .ad-h h3{font-size:15px;margin-top:1px}
+#app#app#app#app[data-role=admin] .ad-att .ad-pct{font-size:19px}
+#app#app#app#app[data-role=admin] .ad-att .ad-bar{height:6px;margin:9px 0 10px}
+#app#app#app#app[data-role=admin] .ad-att .ad-tiles{gap:6px}
+#app#app#app#app[data-role=admin] .ad-att .ad-tiles div{padding:6px 2px;border-radius:11px}
+#app#app#app#app[data-role=admin] .ad-att .ad-tiles b{font-size:15px;line-height:1.2}
+#app#app#app#app[data-role=admin] .ad-att .ad-tiles span{font-size:10px}
+#app#app#app#app[data-role=admin] .ad-att .ad-cta{min-height:38px;margin-top:10px;border-radius:12px;font-size:13px;gap:7px;box-shadow:0 6px 12px rgba(242,106,16,.32)}
+#app#app#app#app[data-role=admin] .ad-att .ad-cta svg{width:16px;height:16px}
+</style>
+
+<style id="ad-att-title">
+#app#app#app#app#app[data-role=admin] .ad-att .ad-h small{font-size:14px;font-weight:700;color:#DCE6FF}
+#app#app#app#app#app[data-role=admin] .ad-att .ad-h h3{font-size:16px}
+</style>
+
+<style id="bh-row-fit">
+/* Stage 4 details row: "Course Start Date" must not run into "Class Timing" */
+#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w){grid-template-columns:1.12fr 1.28fr .95fr}
+#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w)>div{gap:6px;padding-left:6px;padding-right:6px;min-width:0}
+#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w) small{font-size:10px;white-space:nowrap}
+#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w) .ib{width:30px;height:30px;flex:none}
+</style>
+<style id="bh-row-fit2">
+#app#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w){grid-template-columns:1.1fr 1.34fr .92fr}
+#app#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w)>div{gap:5px;padding-left:5px;padding-right:5px}
+#app#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w) small{font-size:9.5px}
+#app#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w) b{font-size:12.5px}
+#app#app#app#app#app#app[data-role=student] .bh-row.c3:not(.w) .ib{width:26px;height:26px}
+</style>
+
+<style id="bh-text-fit">
+/* Student onboarding Home: line breaks exactly as in the approved design; sizes are fitted by script so no line ever wraps */
+#app#app#app#app#app#app#app[data-role=student] .bh-hero .tx,#app#app#app#app#app#app#app[data-role=student] .bh-hero .tx.wd{max-width:none;width:63%}
+#app#app#app#app#app#app#app[data-role=student] .bh-hero p{max-width:none}
+#app#app#app#app#app#app#app[data-role=student] .bh-hero h2,
+#app#app#app#app#app#app#app[data-role=student] .bh-hero .hl,
+#app#app#app#app#app#app#app[data-role=student] .bh-hero .sub,
+#app#app#app#app#app#app#app[data-role=student] .bh-hero p,
+#app#app#app#app#app#app#app[data-role=student] .bh-ban h3,
+#app#app#app#app#app#app#app[data-role=student] .bh-ban p,
+#app#app#app#app#app#app#app[data-role=student] .bh-note>span:last-child,
+#app#app#app#app#app#app#app[data-role=student] .bh-next h3,
+#app#app#app#app#app#app#app[data-role=student] .bh-next p,
+#app#app#app#app#app#app#app[data-role=student] .bh-row.c2 small{white-space:nowrap}
+</style>
+<script id="bh-text-fit-js">
+(function () {
+  const SEL = '.bh-hero h2,.bh-hero .hl,.bh-hero .sub,.bh-hero p,.bh-ban h3,.bh-ban p,.bh-note>span:last-child,.bh-next h3,.bh-next p,.bh-row.c2 small';
+  function fit() {
+    try {
+      document.querySelectorAll('.bh').forEach(root => root.querySelectorAll(SEL).forEach(el => {
+        el.style.removeProperty('font-size');
+        let fs = parseFloat(getComputedStyle(el).fontSize), n = 0;
+        while (el.scrollWidth > el.clientWidth + 0.5 && fs > 9 && n++ < 60) { fs -= 0.25; el.style.setProperty('font-size', fs + 'px', 'important'); }
+      }));
+    } catch (e) { }
+  }
+  const r0 = render;
+  render = function () { const out = r0.apply(this, arguments); fit(); return out; };
+  window.addEventListener('resize', fit);
+  try { document.fonts && document.fonts.ready.then(fit); } catch (e) { }
+  try { fit(); } catch (e) { }
+})();
+</script>
+<style id="bh-cur-title">
+#app#app#app#app#app#app#app[data-role=student] .bh-st.cur .bh-tt{color:#0F1B4D}
+</style>
